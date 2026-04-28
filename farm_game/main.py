@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from config import (
     SCREEN_WIDTH, SCREEN_HEIGHT, FPS, STARTING_GOLD,
-    STARTING_DATE, STARTING_SEASON, CROPS, WHITE, BLACK, YELLOW
+    STARTING_DATE, STARTING_SEASON, CROPS, WHITE, BLACK, YELLOW,
+    get_chinese_font, get_chinese_font_bold
 )
 from player import Player
 from farm import Farm
@@ -307,7 +308,7 @@ class FarmGame:
     
     def draw_messages(self):
         """绘制游戏消息"""
-        font = pygame.font.Font(None, 24)
+        font = get_chinese_font(20)
         y_offset = 150
         
         for msg in self.messages:

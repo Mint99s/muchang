@@ -4,6 +4,12 @@
 """
 
 import pygame
+import os
+import sys
+
+# 确保编码正确
+if sys.platform == 'win32':
+    os.environ['PYTHONIOENCODING'] = 'utf-8'
 
 # 游戏常量
 SCREEN_WIDTH = 800
@@ -24,6 +30,45 @@ GRAY = (128, 128, 128)
 # 字体设置
 FONT_SIZE = 24
 FONT_SIZE_LARGE = 36
+
+# 中文字体支持
+def get_chinese_font(size):
+    font_paths = [
+        'C:/Windows/Fonts/msyh.ttc',
+        'C:/Windows/Fonts/simhei.ttf',
+        'C:/Windows/Fonts/simsun.ttc',
+        'C:/Windows/Fonts/msyhbd.ttc',
+    ]
+    
+    for font_path in font_paths:
+        try:
+            if os.path.exists(font_path):
+                return pygame.font.Font(font_path, size)
+        except:
+            continue
+    
+    try:
+        return pygame.font.SysFont('microsoftyahei,simhei,simsun', size)
+    except:
+        return pygame.font.Font(None, size)
+
+def get_chinese_font_bold(size):
+    font_paths = [
+        'C:/Windows/Fonts/msyhbd.ttc',
+        'C:/Windows/Fonts/simhei.ttf',
+    ]
+    
+    for font_path in font_paths:
+        try:
+            if os.path.exists(font_path):
+                return pygame.font.Font(font_path, size)
+        except:
+            continue
+    
+    try:
+        return pygame.font.SysFont('microsoftyahei,simhei', size, bold=True)
+    except:
+        return pygame.font.Font(None, size)
 
 # 玩家设置
 PLAYER_SPEED = 4

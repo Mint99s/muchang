@@ -5,7 +5,10 @@
 
 import pygame
 import os
-from config import PLAYER_SPEED, PLAYER_START_X, PLAYER_START_Y, TILE_SIZE
+from config import (
+    PLAYER_SPEED, PLAYER_START_X, PLAYER_START_Y, TILE_SIZE,
+    FARM_OFFSET_X, FARM_OFFSET_Y, FARM_ROWS, FARM_COLS
+)
 
 
 class Player:
@@ -19,9 +22,11 @@ class Player:
         # 缩放图片到合适大小
         self.image = pygame.transform.scale(self.image, (TILE_SIZE - 10, TILE_SIZE - 10))
         
-        # 初始位置
-        self.x = PLAYER_START_X
-        self.y = PLAYER_START_Y
+        # 初始位置 - 调整到农场中心
+        farm_center_x = FARM_OFFSET_X + (FARM_COLS * TILE_SIZE) // 2
+        farm_center_y = FARM_OFFSET_Y + (FARM_ROWS * TILE_SIZE) // 2
+        self.x = farm_center_x - self.image.get_width() // 2
+        self.y = farm_center_y - self.image.get_height() // 2
         
         # 速度
         self.speed = PLAYER_SPEED
@@ -41,6 +46,29 @@ class Player:
             'tomato': 0,
             'pumpkin': 0
         }
+        
+        # 农场边界（带一些缓冲空间）
+        self._calculate_farm_bounds()
+    
+    def _calculate_farm_bounds(self):
+        """计算玩家可以活动的农场边界"""
+        # 农场实际区域
+        farm_left = FARM_OFFSET_X
+        farm_top = FARM_OFFSET_Y
+        farm_right = FARM_OFFSET_X + FARM_COLS * TILE_SIZE
+        farm_bottom = FARM_OFFSET_Y + FARM_ROWS * TILE_SIZE
+        
+        # 玩家活动边界（农场周围增加一个地块的缓冲空间）
+        self.min_x = max(0, farm_left - TILE_SIZE)
+        self.max_x = farm_right + TILE_SIZE - self.image.get_width()
+        self.min_y = max(0, farm_top - TILE_SIZE)
+        self.max_y = farm_bottom + TILE_SIZE - self.image.get_height()
+        
+        # 确保不会超出屏幕
+        screen_width = 800
+        screen_height = 600
+        self.max_x = min(self.max_x, screen_width - self.image.get_width())
+        self.max_y = min(self.max_y, screen_height - self.image.get_height())
     
     def update(self, keys, screen_width, screen_height):
         dx, dy = 0, 0
@@ -64,10 +92,10 @@ class Player:
         new_x = self.x + dx
         new_y = self.y + dy
         
-        # 边界检查
-        if 0 <= new_x <= screen_width - TILE_SIZE:
+        # 农场边界检查 - 限制在农场区域内（带缓冲）
+        if self.min_x <= new_x <= self.max_x:
             self.x = new_x
-        if 0 <= new_y <= screen_height - TILE_SIZE:
+        if self.min_y <= new_y <= self.max_y:
             self.y = new_y
     
     def draw(self, screen):

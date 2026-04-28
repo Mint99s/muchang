@@ -5,7 +5,7 @@
 
 import pygame
 import os
-from config import WHITE, BLACK, GREEN, RED, YELLOW, GRAY, FONT_SIZE, CROPS
+from config import WHITE, BLACK, GREEN, RED, YELLOW, GRAY, FONT_SIZE, CROPS, get_chinese_font, get_chinese_font_bold
 
 
 class GameUI:
@@ -14,7 +14,7 @@ class GameUI:
         self.icons = {}
         self._load_icons()
         
-        # UI元素位置
+        # UI元素位置 - 调整到更合理的位置
         self.gold_x = 20
         self.gold_y = 20
         self.date_x = 20
@@ -22,15 +22,19 @@ class GameUI:
         self.selected_seed_x = 20
         self.selected_seed_y = 100
         
-        # 操作提示位置
-        self.hint_x = 20
-        self.hint_y = 550
+        # 操作提示位置 - 调整到右下角
+        self.hint_x = 580
+        self.hint_y = 480
         
-        # 按钮位置
+        # 按钮位置 - 确保在屏幕内
         self.shop_button_x = 700
         self.shop_button_y = 20
         self.button_width = 80
         self.button_height = 40
+        
+        # 信息栏宽度
+        self.info_bar_width = 200
+        self.info_bar_height = 32
     
     def _load_icons(self):
         ui_dir = os.path.join(self.assets_dir, 'ui')
@@ -66,7 +70,8 @@ class GameUI:
             self.icons['seed'] = pygame.transform.scale(self.icons['seed'], (24, 24))
     
     def draw(self, screen, gold, day, season, selected_seed, player_inventory):
-        font = pygame.font.Font(None, FONT_SIZE)
+        # 使用中文字体
+        font = get_chinese_font(FONT_SIZE)
         
         # 绘制金币
         self._draw_info_bar(screen, self.gold_x, self.gold_y, 
@@ -87,7 +92,7 @@ class GameUI:
                                self.icons.get('seed'), seed_text, GREEN)
         else:
             self._draw_info_bar(screen, self.selected_seed_x, self.selected_seed_y,
-                               self.icons.get('water'), '当前: 浇水壶', BLUE if 'BLUE' in dir() else (0, 100, 255))
+                               self.icons.get('water'), '当前: 浇水壶', (0, 100, 255))
         
         # 绘制操作提示
         self._draw_hints(screen)
@@ -97,12 +102,12 @@ class GameUI:
                          '商店', GREEN, self.icons.get('shop'))
     
     def _draw_info_bar(self, screen, x, y, icon, text, text_color):
-        # 背景
-        background_rect = pygame.Rect(x, y, 180, 32)
+        # 背景 - 确保宽度足够
+        background_rect = pygame.Rect(x, y, self.info_bar_width, self.info_bar_height)
         pygame.draw.rect(screen, (50, 50, 50, 200), background_rect, border_radius=5)
         pygame.draw.rect(screen, (100, 100, 100), background_rect, 2, border_radius=5)
         
-        font = pygame.font.Font(None, 24)
+        font = get_chinese_font(22)
         current_x = x + 8
         
         # 绘制图标
@@ -112,10 +117,15 @@ class GameUI:
         
         # 绘制文字
         text_surface = font.render(text, True, text_color)
+        # 检查文字是否超出背景宽度
+        if text_surface.get_width() > self.info_bar_width - current_x - 10:
+            # 如果太长，缩小字体
+            font_small = get_chinese_font(18)
+            text_surface = font_small.render(text, True, text_color)
         screen.blit(text_surface, (current_x, y + 6))
     
     def _draw_hints(self, screen):
-        font = pygame.font.Font(None, 18)
+        font = get_chinese_font(16)
         hints = [
             'WASD/方向键: 移动',
             'E: 开垦/种植/收获',
@@ -125,35 +135,62 @@ class GameUI:
             '空格: 推进一天'
         ]
         
+        # 计算背景大小
+        max_width = 0
+        for hint in hints:
+            text_surface = font.render(hint, True, WHITE)
+            max_width = max(max_width, text_surface.get_width())
+        
+        hint_bg_width = max_width + 20
+        hint_bg_height = len(hints) * 24 + 10
+        
+        # 确保提示框在屏幕内
+        if self.hint_x + hint_bg_width > 800:
+            self.hint_x = 800 - hint_bg_width - 10
+        if self.hint_y + hint_bg_height > 600:
+            self.hint_y = 600 - hint_bg_height - 10
+        
         # 半透明背景
-        hint_bg = pygame.Rect(self.hint_x - 5, self.hint_y - 5, 400, len(hints) * 22 + 10)
+        hint_bg = pygame.Rect(self.hint_x, self.hint_y, hint_bg_width, hint_bg_height)
         surface = pygame.Surface((hint_bg.width, hint_bg.height), pygame.SRCALPHA)
-        pygame.draw.rect(surface, (0, 0, 0, 150), surface.get_rect(), border_radius=5)
+        pygame.draw.rect(surface, (0, 0, 0, 180), surface.get_rect(), border_radius=8)
         screen.blit(surface, (hint_bg.x, hint_bg.y))
+        
+        # 边框
+        pygame.draw.rect(screen, (100, 100, 100), hint_bg, 2, border_radius=8)
+        
+        # 标题
+        title_font = get_chinese_font_bold(18)
+        title = title_font.render('操作说明', True, YELLOW)
+        screen.blit(title, (self.hint_x + 10, self.hint_y + 5))
         
         # 绘制提示文字
         for i, hint in enumerate(hints):
             text_surface = font.render(hint, True, WHITE)
-            screen.blit(text_surface, (self.hint_x, self.hint_y + i * 22))
+            screen.blit(text_surface, (self.hint_x + 10, self.hint_y + 28 + i * 24))
     
     def _draw_button(self, screen, x, y, text, color, icon=None):
-        # 按钮背景
-        button_rect = pygame.Rect(x, y, self.button_width, self.button_height)
-        pygame.draw.rect(screen, color, button_rect, border_radius=5)
-        pygame.draw.rect(screen, BLACK, button_rect, 2, border_radius=5)
+        # 按钮背景 - 确保在屏幕内
+        button_x = min(x, 800 - self.button_width)
+        button_rect = pygame.Rect(button_x, y, self.button_width, self.button_height)
+        pygame.draw.rect(screen, color, button_rect, border_radius=8)
+        pygame.draw.rect(screen, BLACK, button_rect, 2, border_radius=8)
         
-        font = pygame.font.Font(None, 20)
-        current_x = x + 8
+        font = get_chinese_font(18)
+        current_x = button_x + 8
         
         # 图标
         if icon:
             screen.blit(icon, (current_x, y + 8))
             current_x += 28
         
-        # 文字
+        # 文字 - 居中
         text_surface = font.render(text, True, WHITE)
-        text_rect = text_surface.get_rect(center=(x + self.button_width // 2 + (icon is not None) * 10, 
-                                                   y + self.button_height // 2))
+        if icon:
+            text_rect = text_surface.get_rect(midleft=(current_x, y + self.button_height // 2))
+        else:
+            text_rect = text_surface.get_rect(center=(button_x + self.button_width // 2, 
+                                                       y + self.button_height // 2))
         screen.blit(text_surface, text_rect)
     
     def is_shop_button_clicked(self, mouse_pos):
@@ -167,7 +204,7 @@ class GameUI:
         pygame.draw.rect(screen, YELLOW, tile_rect, 3)
         
         # 操作提示
-        font = pygame.font.Font(None, 20)
+        font = get_chinese_font(18)
         hint_text = {
             'till': '按 E 开垦',
             'plant': '按 E 种植',
@@ -177,9 +214,11 @@ class GameUI:
         
         if hint_text:
             text_surface = font.render(hint_text, True, WHITE)
-            text_rect = text_surface.get_rect(center=(tile_rect.centerx, tile_rect.y - 20))
+            # 确保提示在屏幕内
+            text_rect = text_surface.get_rect(center=(tile_rect.centerx, max(tile_rect.y - 25, 25)))
             
             # 文字背景
-            bg_rect = text_rect.inflate(10, 4)
-            pygame.draw.rect(screen, (0, 0, 0, 180), bg_rect)
+            bg_rect = text_rect.inflate(12, 6)
+            pygame.draw.rect(screen, (0, 0, 0, 200), bg_rect, border_radius=5)
+            pygame.draw.rect(screen, (100, 100, 100), bg_rect, 1, border_radius=5)
             screen.blit(text_surface, text_rect)
